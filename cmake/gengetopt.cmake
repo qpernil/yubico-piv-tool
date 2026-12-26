@@ -25,30 +25,19 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-macro (find_gengetopt)
-    if (NOT GENGETOPT_EXECUTABLE)
-        find_program (GENGETOPT_EXECUTABLE gengetopt)
-        if (NOT GENGETOPT_EXECUTABLE)
-            message (FATAL_ERROR "gengetopt not found. Aborting...")
-        endif ()
-    endif ()
-    add_definitions (-DPACKAGE="yubico-piv-tool")
-    add_definitions (-DVERSION="${yubico_piv_tool_VERSION_MAJOR}.${yubico_piv_tool_VERSION_MINOR}.${yubico_piv_tool_VERSION_PATCH}")
-endmacro ()
-
-macro (add_gengetopt_files _basename)
-    find_gengetopt ()
-    set (_ggo_extra_input ${ARGV})
-
-    set (_ggo_c ${CMAKE_CURRENT_SOURCE_DIR}/${_basename}.c)
-    set (_ggo_h ${CMAKE_CURRENT_SOURCE_DIR}/${_basename}.h)
-    set (_ggo_g ${CMAKE_CURRENT_SOURCE_DIR}/${_basename}.ggo)
-
-    execute_process(
-            COMMAND gengetopt --conf-parser -i ${_ggo_g} --output-dir ${CMAKE_CURRENT_SOURCE_DIR}
-    )
-
-    set (GGO_C ${_ggo_c})
-    set (GGO_H ${_ggo_h})
-
-endmacro (add_gengetopt_files)
+# Source distributions include these files for Windows, where gengetopt is unavailable.
+set(cmdline_dir "${PROJECT_SOURCE_DIR}/tool")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${cmdline_dir}/cmdline.ggo")
+find_program(GENGETOPT_EXECUTABLE gengetopt)
+if(GENGETOPT_EXECUTABLE AND
+   ("${cmdline_dir}/cmdline.ggo" IS_NEWER_THAN "${cmdline_dir}/cmdline.h" OR
+    "${cmdline_dir}/cmdline.ggo" IS_NEWER_THAN "${cmdline_dir}/cmdline.c"))
+    execute_process(COMMAND "${GENGETOPT_EXECUTABLE}" --conf-parser -i cmdline.ggo
+        WORKING_DIRECTORY "${cmdline_dir}" RESULT_VARIABLE result)
+    if(NOT result EQUAL 0)
+        message(FATAL_ERROR "gengetopt failed: ${result}")
+    endif()
+elseif(NOT EXISTS "${cmdline_dir}/cmdline.h" OR
+       (NOT BUILD_ONLY_LIB AND NOT EXISTS "${cmdline_dir}/cmdline.c"))
+    message(FATAL_ERROR "Building from source requires gengetopt")
+endif()

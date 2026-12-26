@@ -30,7 +30,6 @@
 
 #include "../../common/openssl-compat.h"
 #include "../ykcs11.h"
-#include "../ykcs11-config.h"
 
 #include <string.h>
 

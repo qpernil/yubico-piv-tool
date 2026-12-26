@@ -47,57 +47,50 @@ information, please see it for more information.
 ----
 
 === Building on POSIX platforms
-Either clone from Git or download and unpackage the tarball, then make 
-sure you have the pre-requisites installed and build following the 
-steps below from the `yubico-piv-tool` directory.
+Use CMake 3.15 or later, a C11 compiler, OpenSSL development files
+and gengetopt 2.22.6 or later. Linux also needs pkg-config and the
+PC/SC Lite development files. macOS uses the system PCSC framework.
 
-Please make sure to have recent versions of the following packages 
-installed on your system. 
+The default build uses zlib for certificate compression and help2man
+for the manual. To build without them, pass `-DENABLE_CERT_COMPRESS=OFF`
+and `-DGENERATE_MAN_PAGES=OFF`, respectively. Install Check to build
+the tests, or pass `-DBUILD_TESTING=OFF` to skip them.
 
-  cmake libtool libssl-dev pkg-config check libpcsclite-dev gengetopt help2man zlib-devel
+From the source directory, configure, build and run the software tests.
 
-Help2man is used to generate the manpages.  
-Gengetopt version 2.22.6 or later is needed for command line parameter 
-handling. The 
-link:https://github.com/Yubico/yubico-piv-tool/tree/master/vagrant/development[Vagrant
-VM] has all these dependencies preinstalled.
+  $ cmake -S . -B build
+  $ cmake --build build --parallel
+  $ (cd build && ctest --output-on-failure)
 
-Please note that these package names are debian based. Other POSIX plarforms might have
-different names. For example, `libssl-dev` can probably be replaced with `openssl-devel` and
-`libpcsclite-dev` can probably be replaced by `pcsc-lite-devel` on a Redhat platform. Also note
-that Gengetopt might not be available on all plarforms and might need to be built from source
-(See https://www.gnu.org/software/gengetopt/gengetopt.html#Installation)
+WARNING: Leave `ENABLE_HARDWARE_TESTS` off unless you intend to erase the
+data on connected YubiKeys.
 
-After installation of all dependencies, run the following:
+To install, run `cmake --install build` with the permissions required by
+the installation directory. On Linux, you may also need to run `ldconfig`.
 
-  $ cd yubico-piv-tool
-  $ mkdir build; cd build
-  $ cmake ..
-  $ make
-  $ sudo make install
+Each CMake run prints a build summary with the selected dependency versions.
+Pass `-DVERBOSE_CMAKE=ON` to see compiler options and installation paths.
 
-On macos, you might need to point out homebrew openssl version when
-running pkg-config.
+CMake selects the optimization level for each build type. Release builds
+enable link-time optimization (LTO) on supported non-MSVC toolchains.
+Use `-DDISABLE_LTO=ON` when building static libraries for a different
+linker or compiler toolchain.
 
-  $ PKG_CONFIG_PATH="/usr/local/opt/openssl@1.1/lib/pkgconfig" cmake ..
+CMake finds OpenSSL automatically. To select a particular Homebrew
+installation, configure a separate build directory so cached library
+paths from another version cannot carry over.
 
-To statically link to OpenSSL (the `libcrypto` library), use the cmake
-option `-DOPENSSL_STATIC_LINK=ON`
+  $ cmake -S . -B build-3 -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"
+  $ cmake --build build-3 --parallel
 
-Don't forget you might need to be root for the last command. On Linux 
-it might be needed to update your linked libraries after install
+To link libcrypto statically, pass `-DOPENSSL_USE_STATIC_LIBS=ON`.
+The options `OPENSSL_STATIC_LINK` and `OPENSSL_PKG_PATH` are also
+accepted for builds that use the existing static link flag or a custom
+pkg-config directory.
 
-  sudo ldconfig
-
-The backend to use is decided at compile time, see the summary at the
-end of the `cmake` output.  Use `--with-backend=foo` to choose
-backend, replacing `foo` with the backend you want to use.  The backends
-available are "pcsc", "macscard" and "winscard" using the PCSC
-interface, with slightly different shared library linkage and
-header file names: "pcsc" is used under GNU-like systems, "macscard"
-under Mac OS X, and "winscard" is used under Windows.  In most
-situations, running `cmake` should automatically find the proper
-backend to use.
+The default backend is selected for the platform. Override it with
+`-DBACKEND=pcsc` for PC/SC Lite, `-DBACKEND=macscard` for the macOS
+framework or `-DBACKEND=winscard` for Windows.
 
 === Building on Windows
 
@@ -113,20 +106,20 @@ path to `getopt` DLL library and include file need to be specified as a command 
 Also the path to OpenSSL needs to be specified either as a command line argument to `cmake`
 or by setting the environment variable `OPENSSL_ROOT_DIR`
 
-The command line examples bellow are for `PowerShell` and the prerequisites were installed from source (using `vcpkg`).
+The command line examples below are for `PowerShell` and the prerequisites were installed from source (using `vcpkg`).
 
-    $ env:OPENSSL_ROOT_DIR ="PATH/TO/OPENSSL_DIR"
+    $ $env:OPENSSL_ROOT_DIR ="PATH/TO/OPENSSL_DIR"
     $ mkdir build; cd build
-    $ cmake -A <ARCH> -DGETOPT_LIB_DIR="PATH/TO/GETOPT_DIR/lib" -DGETOPT_INCLUDE_DIR="PATH/TO/GETOPT_DIR/include ..
+    $ cmake -A <ARCH> -DGETOPT_LIB_DIR="PATH/TO/GETOPT_DIR/lib" -DGETOPT_INCLUDE_DIR="PATH/TO/GETOPT_DIR/include" ..
     $ cmake --build .
 
 To run the tests, `check` is used. The path to the `check` directory needs to be
 specified as a command line argument to `cmake`. Also the path to `check` binaries,
 `OpenSSL` binaries, `libykpiv.dll` and `libykcs11.dll` need to be in the `PATH`
 
-    $ env:OPENSSL_ROOT_DIR ="PATH/TO/OPENSSL_DIR"
+    $ $env:OPENSSL_ROOT_DIR ="PATH/TO/OPENSSL_DIR"
     $ mkdir build; cd build
-    $ cmake -A <ARCH> -DGETOPT_LIB_DIR="PATH/TO/GETOPT_DIR/lib" -DGETOPT_INCLUDE_DIR="PATH/TO/GETOPT_DIR/include -DCHECK_PATH="PATH/TO/CHECK_DIR" ..
+    $ cmake -A <ARCH> -DGETOPT_LIB_DIR="PATH/TO/GETOPT_DIR/lib" -DGETOPT_INCLUDE_DIR="PATH/TO/GETOPT_DIR/include" -DCHECK_PATH="PATH/TO/CHECK_DIR" ..
     $ cmake --build .
     $ $env:Path +=";PATH/TO//CHECK_DIR/bin;PATH/TO/OPENSSL_DIR/bin;PATH/TO/build\lib\Debug;PATH/TO/build\ykcs11\Debug"
     $ ctest.exe -C Debug

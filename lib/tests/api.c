@@ -33,7 +33,6 @@
 #include "util.h"
 #include "../aes_cmac/aes.h"
 #include "../../common/openssl-compat.h"
-#include "test-config.h"
 
 #include <stddef.h>
 #include <stdio.h>

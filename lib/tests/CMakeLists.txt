@@ -25,61 +25,14 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-message("lib/tests/CMakeList.txt")
+foreach(name IN ITEMS basic api parse_key aes)
+    add_executable(test_${name} ${name}.c)
+    target_link_libraries(test_${name} PRIVATE ykpiv_shared OpenSSL::Crypto ${CHECK_TARGET})
+    add_test(NAME ${name} COMMAND test_${name})
+endforeach()
 
-if(CMAKE_C_COMPILER_ID MATCHES Clang)
-    set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fPIE")
-elseif(NOT MSVC)
-    set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fPIE -pie")
-endif()
-
-include(check)
-find_check()
-
-if(NOT DEFINED SKIP_TESTS)
-    set(SOURCE_BASIC basic.c)
-    set(SOURCE_API api.c ../../aes_cmac/aes.c)
-    set(SOURCE_PARSE_KEY parse_key.c)
-    set(SOURCE_AES aes.c)
-
-    add_executable (test_basic ${SOURCE_BASIC})
-    add_executable(test_api ${SOURCE_API})
-    add_executable(test_parse_key ${SOURCE_PARSE_KEY})
-    add_executable(test_aes ${SOURCE_AES})
-
-    target_link_libraries(test_basic ykpiv_shared ${LIBCRYPTO_LDFLAGS} ${LIBCHECK_LDFLAGS})
-    target_link_libraries(test_api ykpiv_shared ${LIBCRYPTO_LDFLAGS} ${LIBCHECK_LDFLAGS})
-    target_link_libraries(test_parse_key ykpiv_shared ${LIBCRYPTO_LDFLAGS} ${LIBCHECK_LDFLAGS})
-    target_link_libraries(test_aes ykpiv_shared ${LIBCRYPTO_LDFLAGS} ${LIBCHECK_LDFLAGS})
-
-    if(${ENABLE_HARDWARE_TESTS})
-        set(HW_TESTS 1)
-    endif(${ENABLE_HARDWARE_TESTS})
-
-    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/test-config.h.in ${CMAKE_CURRENT_SOURCE_DIR}/test-config.h @ONLY)
-
-    add_test(
-        NAME basic
-        COMMAND test_basic
-        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/lib/tests/
-    )
-
-    add_test(
-        NAME api
-        COMMAND test_api
-        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/lib/tests/
-    )
-    set_property(TEST api APPEND PROPERTY ENVIRONMENT "YKPIV_ENV_HWTESTS_CONFIRMED=${HW_TESTS}")
-
-    add_test(
-        NAME parse_key
-        COMMAND test_parse_key
-        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/lib/tests/
-    )
-
-    add_test(
-        NAME aes
-        COMMAND test_aes
-        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/lib/tests/
-    )
-endif(NOT DEFINED SKIP_TESTS)
+target_sources(test_api PRIVATE ../../aes_cmac/aes.c)
+target_compile_definitions(test_api PRIVATE HW_TESTS=$<BOOL:${ENABLE_HARDWARE_TESTS}>)
+target_include_directories(test_api PRIVATE "${PROJECT_SOURCE_DIR}/common")
+target_link_libraries(test_api PRIVATE pcsc)
+set_tests_properties(api PROPERTIES ENVIRONMENT "YKPIV_ENV_HWTESTS_CONFIRMED=${HW_TESTS}")

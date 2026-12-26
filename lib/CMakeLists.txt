@@ -25,92 +25,33 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-message("lib/CMakeList.txt")
+set(YKPIV_VERSION_STRING "${PROJECT_VERSION}")
+set(YKPIV_VERSION_MAJOR "${PROJECT_VERSION_MAJOR}")
+set(YKPIV_VERSION_MINOR "${PROJECT_VERSION_MINOR}")
+set(YKPIV_VERSION_PATCH "${PROJECT_VERSION_PATCH}")
+configure_file(ykpiv-config.h.in "${CMAKE_CURRENT_SOURCE_DIR}/ykpiv-config.h" @ONLY)
 
-include(${CMAKE_SOURCE_DIR}/cmake/pcscd.cmake)
-find_pcscd()
+add_piv_library(ykpiv
+    ykpiv.c util.c version.c error.c internal.c ecdh.c scp11_util.c
+    ../aes_cmac/aes.c ../aes_cmac/aes_cmac.c
+    ../common/openssl-compat.c ../common/util.c)
+set_target_properties(ykpiv_shared PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
 
-set(YKPIV_VERSION_STRING "${yubico_piv_tool_VERSION_MAJOR}.${yubico_piv_tool_VERSION_MINOR}.${yubico_piv_tool_VERSION_PATCH}")
-
-set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS TRUE)
-
-set(SOURCE
-        ykpiv.c
-        util.c
-        version.c
-        error.c
-        internal.c
-        ecdh.c
-        scp11_util.c
-        ../aes_cmac/aes.c
-        ../aes_cmac/aes_cmac.c
-        ../common/openssl-compat.c
-        ../common/util.c)
-
-include_directories(
-        ${CMAKE_CURRENT_SOURCE_DIR}
-        ${CMAKE_SOURCE_DIR}/common
-)
-
-if (ENABLE_CERT_COMPRESS)
-    add_definitions(-DUSE_CERT_COMPRESS="1")
-
-    find_library(ZLIB zlib PATHS ${ZLIB_LIB_DIR})
-    include_directories(${ZLIB_INCL_DIR})
-
-    find_package(ZLIB REQUIRED)
-
-    set(ZLIB_LIBS "ZLIB::ZLIB")
-endif()
-
-if(WIN32)
-    set(ADDITIONAL_LIBRARY ws2_32)
-endif ()
-
-# static library
-if(BUILD_STATIC_LIB)
-    add_library(ykpiv STATIC ${SOURCE})
-    target_link_libraries(ykpiv ${LIBCRYPTO_LIBRARIES} ${PCSC_LIBRARIES} ${ZLIB_LIBS} ${ADDITIONAL_LIBRARY})
-    set_target_properties (ykpiv PROPERTIES COMPILE_FLAGS "-DSTATIC ")
-    if(WIN32)
-        set_target_properties(ykpiv PROPERTIES OUTPUT_NAME ykpiv_static)
+foreach(target IN ITEMS ykpiv_shared ykpiv)
+    if(TARGET ${target})
+        target_include_directories(${target} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+        target_link_libraries(${target} PRIVATE pcsc)
+        if(ENABLE_CERT_COMPRESS)
+            target_compile_definitions(${target} PRIVATE USE_CERT_COMPRESS=1)
+            target_link_libraries(${target} PRIVATE ZLIB::ZLIB)
+        endif()
+        if(WIN32)
+            target_link_libraries(${target} PRIVATE ws2_32 bcrypt)
+        endif()
     endif()
-    add_coverage(ykpiv)
-endif(BUILD_STATIC_LIB)
+endforeach()
 
-# dynamic library
-add_library(ykpiv_shared SHARED ${SOURCE})
-target_link_libraries(ykpiv_shared ${LIBCRYPTO_LIBRARIES} ${PCSC_LIBRARIES} ${ZLIB_LIBS} ${ADDITIONAL_LIBRARY})
-set_target_properties(ykpiv_shared PROPERTIES SOVERSION ${SO_VERSION} VERSION ${VERSION})
-if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
-    set_target_properties(ykpiv_shared PROPERTIES INSTALL_RPATH "${YKPIV_INSTALL_LIB_DIR}")
+install(FILES ykpiv.h ykpiv-config.h DESTINATION "${YKPIV_INSTALL_INC_DIR}/ykpiv")
+if(CHECK_TARGET)
+    add_subdirectory(tests)
 endif()
-if(WIN32)
-    set_target_properties(ykpiv_shared PROPERTIES OUTPUT_NAME libykpiv)
-else(WIN32)
-    set_target_properties(ykpiv_shared PROPERTIES OUTPUT_NAME ykpiv)
-endif(WIN32)
-add_coverage(ykpiv_shared)
-
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/ykpiv.pc.in ${CMAKE_CURRENT_SOURCE_DIR}/ykpiv.pc @ONLY)
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/ykpiv-config.h.in ${CMAKE_CURRENT_SOURCE_DIR}/ykpiv-config.h @ONLY)
-
-install(
-        TARGETS ykpiv_shared
-        ARCHIVE DESTINATION ${YKPIV_INSTALL_LIB_DIR}
-        LIBRARY DESTINATION ${YKPIV_INSTALL_LIB_DIR}
-        RUNTIME DESTINATION ${YKPIV_INSTALL_BIN_DIR})
-if(BUILD_STATIC_LIB)
-    install(
-        TARGETS ykpiv
-        ARCHIVE DESTINATION ${YKPIV_INSTALL_LIB_DIR}
-        LIBRARY DESTINATION ${YKPIV_INSTALL_LIB_DIR}
-        RUNTIME DESTINATION ${YKPIV_INSTALL_BIN_DIR})
-endif(BUILD_STATIC_LIB)
-
-install(FILES ykpiv.h DESTINATION ${YKPIV_INSTALL_INC_DIR}/ykpiv)
-install(FILES ykpiv-config.h DESTINATION ${YKPIV_INSTALL_INC_DIR}/ykpiv)
-
-install(FILES ykpiv.pc DESTINATION ${YKPIV_INSTALL_PKGCONFIG_DIR})
-
-add_subdirectory(tests)

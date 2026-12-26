@@ -25,21 +25,33 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-message("common/CMakeList.txt")
+# Keep the shared and static variants in sync, including the Windows import library names.
+function(add_piv_library name)
+    add_library(${name}_shared SHARED ${ARGN})
+    set_target_properties(${name}_shared PROPERTIES OUTPUT_NAME "${name}"
+        VERSION "${PROJECT_VERSION}" SOVERSION "${SO_VERSION}")
+    if(WIN32)
+        set_target_properties(${name}_shared PROPERTIES OUTPUT_NAME "lib${name}")
+    endif()
+    set(targets ${name}_shared)
+    if(BUILD_STATIC_LIB)
+        add_library(${name} STATIC ${ARGN})
+        target_compile_definitions(${name} PRIVATE STATIC)
+        if(WIN32)
+            set_target_properties(${name} PROPERTIES OUTPUT_NAME "${name}_static")
+        endif()
+        list(APPEND targets ${name})
+    endif()
 
-include(${CMAKE_SOURCE_DIR}/cmake/openssl.cmake)
-find_libcrypto()
+    foreach(target IN LISTS targets)
+        target_link_libraries(${target} PRIVATE OpenSSL::Crypto)
+        add_coverage(${target})
+    endforeach()
+    install(TARGETS ${targets}
+        ARCHIVE DESTINATION "${YKPIV_INSTALL_LIB_DIR}"
+        LIBRARY DESTINATION "${YKPIV_INSTALL_LIB_DIR}"
+        RUNTIME DESTINATION "${YKPIV_INSTALL_BIN_DIR}")
 
-set (
-        SOURCE
-        util.c
-        openssl-compat.c
-)
-
-include_directories(${CMAKE_SOURCE_DIR}/lib)
-
-set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fPIC")
-
-add_library (ykpivcommon STATIC ${SOURCE})
-set_target_properties (ykpivcommon PROPERTIES COMPILE_FLAGS "-DSTATIC " )
-target_link_libraries (ykpivcommon ykpiv_static ${LIBCRYPTO_LDFLAGS})
+    configure_file(${name}.pc.in ${name}.pc @ONLY)
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${name}.pc" DESTINATION "${YKPIV_INSTALL_PKGCONFIG_DIR}")
+endfunction()

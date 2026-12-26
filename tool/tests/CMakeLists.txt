@@ -25,64 +25,18 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-message("lib/tool/CMakeList.txt")
+add_executable(test_parse_name parse_name.c)
+add_executable(test_inout test_inout.c)
+foreach(target IN ITEMS test_parse_name test_inout)
+    target_link_libraries(${target} PRIVATE ykpiv_shared OpenSSL::Crypto ${CHECK_TARGET})
+    add_test(NAME ${target} COMMAND ${target})
+endforeach()
 
-include(check)
-find_check()
-
-if(NOT DEFINED SKIP_TESTS)
-
-    if(${ENABLE_HARDWARE_TESTS})
-        set(HW_TESTS 1)
-    endif(${ENABLE_HARDWARE_TESTS})
-
-    set(SOURCE_PARSE_NAME parse_name.c)
-    set(SOURCE_TEST_INOUT test_inout.c)
-
-    include_directories(${LIBCRYPTO_INCLUDE_DIRS})
-
-    add_executable(test_parse_name ${SOURCE_PARSE_NAME})
-    add_executable (test_inout ${SOURCE_TEST_INOUT})
-
-    target_link_libraries(test_parse_name ykpiv_shared ${LIBCRYPTO_LDFLAGS} ${LIBCHECK_LDFLAGS})
-    target_link_libraries(test_inout ykpiv_shared ${LIBCRYPTO_LDFLAGS} ${LIBCHECK_LDFLAGS})
-
-    add_test(
-        NAME test_parse_name
-        COMMAND test_parse_name
-        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/tool/tests/
-    )
-
-    add_test(
-        NAME test_inout
-        COMMAND test_inout
-        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/tool/tests/
-    )
-
-    if(NOT WIN32 AND ENABLE_HARDWARE_TESTS)
-        configure_file (
-            ${CMAKE_CURRENT_SOURCE_DIR}/cert.pem
-            ${CMAKE_CURRENT_BINARY_DIR}/cert.pem
-            COPYONLY)
-
-        configure_file (
-            ${CMAKE_CURRENT_SOURCE_DIR}/private.pem
-            ${CMAKE_CURRENT_BINARY_DIR}/private.pem
-            COPYONLY)
-
-        configure_file (
-            ${CMAKE_CURRENT_SOURCE_DIR}/public.pem
-            ${CMAKE_CURRENT_BINARY_DIR}/public.pem
-            COPYONLY)
-
-        add_test(
-            NAME basic_tests
-            COMMAND ${BASH_PROGRAM} ${CMAKE_CURRENT_SOURCE_DIR}/basic.sh
-        )
-        set_property(TEST basic_tests APPEND PROPERTY ENVIRONMENT "VERSION=${VERSION}")
-        set_property(TEST basic_tests APPEND PROPERTY ENVIRONMENT "EXEEXT=${CMAKE_EXECUTABLE_SUFFIX}")
-        set_property(TEST basic_tests APPEND PROPERTY ENVIRONMENT "YKPIV_ENV_HWTESTS_CONFIRMED=${HW_TESTS}")
-    else(NOT WIN32 AND ENABLE_HARDWARE_TESTS)
-        message("Running on Windows. Skipping basic tests...")
-    endif(NOT WIN32 AND ENABLE_HARDWARE_TESTS)
-endif(NOT DEFINED SKIP_TESTS)
+if(ENABLE_HARDWARE_TESTS AND NOT WIN32)
+    foreach(file IN ITEMS cert.pem private.pem public.pem)
+        configure_file(${file} ${file} COPYONLY)
+    endforeach()
+    add_test(NAME basic_tests COMMAND ${BASH_PROGRAM} "${CMAKE_CURRENT_SOURCE_DIR}/basic.sh")
+    set_tests_properties(basic_tests PROPERTIES ENVIRONMENT
+        "VERSION=${PROJECT_VERSION};EXEEXT=${CMAKE_EXECUTABLE_SUFFIX};YKPIV_ENV_HWTESTS_CONFIRMED=${HW_TESTS}")
+endif()

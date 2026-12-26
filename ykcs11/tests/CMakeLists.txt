@@ -25,59 +25,19 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-message("ykcs11/tests/CMakeList.txt")
+if(ENABLE_HARDWARE_TESTS AND NOT WIN32)
+    add_test(NAME reset_tests COMMAND ${BASH_PROGRAM} "${CMAKE_CURRENT_SOURCE_DIR}/reset.sh")
+    set_tests_properties(reset_tests PROPERTIES ENVIRONMENT
+        "EXEEXT=${CMAKE_EXECUTABLE_SUFFIX};YKPIV_ENV_HWTESTS_CONFIRMED=${HW_TESTS}")
+endif()
 
-include(check)
-find_check()
-
-if(NOT DEFINED SKIP_TESTS)
-    if(ENABLE_HARDWARE_TESTS)
-        if(NOT WIN32)
-            add_test(
-                NAME reset_tests
-                COMMAND ${BASH_PROGRAM} ${CMAKE_CURRENT_SOURCE_DIR}/reset.sh
-            )
-            set_property(TEST reset_tests APPEND PROPERTY ENVIRONMENT "EXEEXT=${CMAKE_EXECUTABLE_SUFFIX}")
-            set_property(TEST reset_tests APPEND PROPERTY ENVIRONMENT "YKPIV_ENV_HWTESTS_CONFIRMED=${HW_TESTS}")
-        else(NOT WIN32)
-            message("Running on Windows. Skipping basic tests...")
-        endif(NOT WIN32)
-    endif(ENABLE_HARDWARE_TESTS)
-
-    set(SOURCE_YKCS11_TESTS
-            ykcs11_tests.c
-            ykcs11_tests_util.c
-    )
-    add_executable(test_ykcs11 ${SOURCE_YKCS11_TESTS})
-    target_link_libraries(test_ykcs11 ykcs11_shared ${LIBCRYPTO_LDFLAGS})
-    add_test(
-        NAME test_ykcs11
-        COMMAND test_ykcs11
-        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/ykcs11/tests/
-    )
-    set_property(TEST test_ykcs11 APPEND PROPERTY ENVIRONMENT "YKPIV_ENV_HWTESTS_CONFIRMED=${HW_TESTS}")
-
-    set(SOURCE_YKCS11_INTERFACES_TESTS ykcs11_interfaces_tests.c)
-    add_executable(test_ykcs11_interfaces ${SOURCE_YKCS11_INTERFACES_TESTS})
-    target_link_libraries(test_ykcs11_interfaces ykcs11_shared ${LIBCRYPTO_LDFLAGS})
-    add_test(
-        NAME test_ykcs11_interfaces
-        COMMAND test_ykcs11_interfaces
-        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/ykcs11/tests/
-    )
-    set_property(TEST test_ykcs11_interfaces APPEND PROPERTY ENVIRONMENT "YKPIV_ENV_HWTESTS_CONFIRMED=${HW_TESTS}")
-
-    set(SOURCE_YKCS11_EDX_TESTS
-            ykcs11_edx_test.c
-            ykcs11_tests_util.c
-            )
-    add_executable(test_ykcs11_edx ${SOURCE_YKCS11_EDX_TESTS})
-    target_link_libraries(test_ykcs11_edx ykcs11_shared ${LIBCRYPTO_LDFLAGS})
-    add_test(
-            NAME test_ykcs11_edx
-            COMMAND test_ykcs11_edx
-            WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/ykcs11/tests/
-    )
-    set_property(TEST test_ykcs11_edx APPEND PROPERTY ENVIRONMENT "YKPIV_ENV_HWTESTS_CONFIRMED=${HW_TESTS}")
-
-endif(NOT DEFINED SKIP_TESTS)
+add_executable(test_ykcs11 ykcs11_tests.c ykcs11_tests_util.c)
+add_executable(test_ykcs11_interfaces ykcs11_interfaces_tests.c)
+add_executable(test_ykcs11_edx ykcs11_edx_test.c ykcs11_tests_util.c)
+foreach(target IN ITEMS test_ykcs11 test_ykcs11_interfaces test_ykcs11_edx)
+    target_compile_definitions(${target} PRIVATE HW_TESTS=$<BOOL:${ENABLE_HARDWARE_TESTS}>)
+    target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/lib")
+    target_link_libraries(${target} PRIVATE ykcs11_shared OpenSSL::Crypto)
+    add_test(NAME ${target} COMMAND ${target})
+    set_tests_properties(${target} PROPERTIES ENVIRONMENT "YKPIV_ENV_HWTESTS_CONFIRMED=${HW_TESTS}")
+endforeach()
