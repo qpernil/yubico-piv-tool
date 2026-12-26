@@ -297,6 +297,27 @@ void test_digest_func(CK_FUNCTION_LIST_3_0_PTR funcs, CK_SESSION_HANDLE session,
   }
 }
 
+static X509 *new_test_cert(void) {
+  X509 *cert = X509_new();
+  X509_NAME *issuer = X509_NAME_new();
+  X509_NAME *subject = X509_NAME_new();
+  if (cert == NULL || issuer == NULL || subject == NULL)
+    exit(EXIT_FAILURE);
+
+  asrt(X509_set_version(cert, 2), 1, "SET VERSION");
+  asrt(X509_NAME_add_entry_by_txt(issuer, "CN", MBSTRING_ASC, (const unsigned char*)"Test Issuer", -1, -1, 0), 1, "ISSUER CN");
+  asrt(X509_NAME_add_entry_by_txt(subject, "CN", MBSTRING_ASC, (const unsigned char*)"Test Subject", -1, -1, 0), 1, "SUBJECT CN");
+  asrt(X509_set_issuer_name(cert, issuer), 1, "SET ISSUER");
+  asrt(X509_set_subject_name(cert, subject), 1, "SET SUBJECT");
+  X509_NAME_free(issuer);
+  X509_NAME_free(subject);
+
+  ASN1_INTEGER_set(X509_get_serialNumber(cert), 0);
+  X509_gmtime_adj(X509_get_notBefore(cert), 0);
+  X509_gmtime_adj(X509_get_notAfter(cert), 0);
+  return cert;
+}
+
 EVP_PKEY* import_edkey(CK_FUNCTION_LIST_3_0_PTR funcs, CK_SESSION_HANDLE session, CK_OBJECT_HANDLE_PTR obj_cert,
                    CK_OBJECT_HANDLE_PTR obj_pvtkey) {
 
@@ -332,13 +353,7 @@ EVP_PKEY* import_edkey(CK_FUNCTION_LIST_3_0_PTR funcs, CK_SESSION_HANDLE session
   asrt(EVP_PKEY_get_raw_private_key(ed_key, pvt, &pvt_len), 1, "EXTRACTING PRIVATE ED25519 KEY");
   privateKeyTemplate[4].ulValueLen = pvt_len;
 
-  X509 *cert = X509_new();
-  X509_set_version(cert, 2); // Version 3
-  X509_NAME_add_entry_by_txt(X509_get_issuer_name(cert), "CN", MBSTRING_ASC, (unsigned char*)"Test Issuer", -1, -1, 0);
-  X509_NAME_add_entry_by_txt(X509_get_subject_name(cert), "CN", MBSTRING_ASC, (unsigned char*)"Test Subject", -1, -1, 0);
-  ASN1_INTEGER_set(X509_get_serialNumber(cert), 0);
-  X509_gmtime_adj(X509_get_notBefore(cert), 0);
-  X509_gmtime_adj(X509_get_notAfter(cert), 0);
+  X509 *cert = new_test_cert();
 
   if (X509_set_pubkey(cert, ed_key) == 0) {
     exit(EXIT_FAILURE);
@@ -411,13 +426,7 @@ void import_x25519key(CK_FUNCTION_LIST_3_0_PTR funcs, CK_SESSION_HANDLE session,
   EVP_PKEY_keygen(ed_ctx, &ed_key);
   EVP_PKEY_CTX_free(ed_ctx);
 
-  X509 *cert = X509_new();
-  X509_set_version(cert, 2); // Version 3
-  X509_NAME_add_entry_by_txt(X509_get_issuer_name(cert), "CN", MBSTRING_ASC, (unsigned char*)"Test Issuer", -1, -1, 0);
-  X509_NAME_add_entry_by_txt(X509_get_subject_name(cert), "CN", MBSTRING_ASC, (unsigned char*)"Test Subject", -1, -1, 0);
-  ASN1_INTEGER_set(X509_get_serialNumber(cert), 0);
-  X509_gmtime_adj(X509_get_notBefore(cert), 0);
-  X509_gmtime_adj(X509_get_notAfter(cert), 0);
+  X509 *cert = new_test_cert();
 
   if (X509_set_pubkey(cert, xkey) == 0) {
     exit(EXIT_FAILURE);
@@ -490,17 +499,7 @@ EC_KEY* import_ec_key(CK_FUNCTION_LIST_3_0_PTR funcs, CK_SESSION_HANDLE session,
   if (EVP_PKEY_set1_EC_KEY(evp, eck) == 0)
     exit(EXIT_FAILURE);
 
-  X509 *cert = X509_new();
-
-  if (cert == NULL)
-    exit(EXIT_FAILURE);
-
-  X509_set_version(cert, 2); // Version 3
-  X509_NAME_add_entry_by_txt(X509_get_issuer_name(cert), "CN", MBSTRING_ASC, (unsigned char*)"Test Issuer", -1, -1, 0);
-  X509_NAME_add_entry_by_txt(X509_get_subject_name(cert), "CN", MBSTRING_ASC, (unsigned char*)"Test Subject", -1, -1, 0);
-  ASN1_INTEGER_set(X509_get_serialNumber(cert), 0);
-  X509_gmtime_adj(X509_get_notBefore(cert), 0);
-  X509_gmtime_adj(X509_get_notAfter(cert), 0);
+  X509 *cert = new_test_cert();
 
   if (X509_set_pubkey(cert, evp) == 0)
     exit(EXIT_FAILURE);
@@ -658,17 +657,7 @@ void import_rsa_key(CK_FUNCTION_LIST_3_0_PTR funcs, CK_SESSION_HANDLE session, i
   if (EVP_PKEY_set1_RSA(*evp, *rsak) == 0)
     exit(EXIT_FAILURE);
 
-  X509 *cert = X509_new();
-
-  if (cert == NULL)
-    exit(EXIT_FAILURE);
-
-  X509_set_version(cert, 2); // Version 3
-  X509_NAME_add_entry_by_txt(X509_get_issuer_name(cert), "CN", MBSTRING_ASC, (unsigned char*)"Test Issuer", -1, -1, 0);
-  X509_NAME_add_entry_by_txt(X509_get_subject_name(cert), "CN", MBSTRING_ASC, (unsigned char*)"Test Subject", -1, -1, 0);
-  ASN1_INTEGER_set(X509_get_serialNumber(cert), 0);
-  X509_gmtime_adj(X509_get_notBefore(cert), 0);
-  X509_gmtime_adj(X509_get_notAfter(cert), 0);
+  X509 *cert = new_test_cert();
 
   if (X509_set_pubkey(cert, *evp) == 0)
     exit(EXIT_FAILURE);

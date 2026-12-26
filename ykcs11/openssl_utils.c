@@ -175,8 +175,16 @@ CK_RV do_sign_empty_cert(const char *cn, ykcs11_pkey_t *pubkey, ykcs11_pkey_t *p
     return CKR_HOST_MEMORY;
   }
   X509_set_version(*cert, 2); // Version 3
-  X509_NAME_add_entry_by_txt(X509_get_issuer_name(*cert), "CN", MBSTRING_ASC, (const unsigned char*)cn, -1, -1, 0);
-  X509_NAME_add_entry_by_txt(X509_get_subject_name(*cert), "CN", MBSTRING_ASC, (const unsigned char*)cn, -1, -1, 0);
+  X509_NAME *name = X509_NAME_new();
+  if (name == NULL) {
+    return CKR_HOST_MEMORY;
+  }
+  int ok = X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, (const unsigned char*)cn, -1, -1, 0)
+           && X509_set_issuer_name(*cert, name) && X509_set_subject_name(*cert, name);
+  X509_NAME_free(name);
+  if (!ok) {
+    return CKR_GENERAL_ERROR;
+  }
   ASN1_INTEGER_set(X509_get_serialNumber(*cert), 0);
   X509_gmtime_adj(X509_get_notBefore(*cert), 0);
   X509_gmtime_adj(X509_get_notAfter(*cert), 0);
@@ -272,23 +280,22 @@ CK_RV do_get_raw_cert(ykcs11_x509_t *cert, CK_BYTE_PTR out, CK_ULONG_PTR out_len
   return CKR_OK;
 }
 
-CK_RV do_get_raw_name(ykcs11_x509_name_t *name, CK_BYTE_PTR out, CK_ULONG_PTR out_len) {
+static int encode_name(X509 *cert, CK_ATTRIBUTE_TYPE type, unsigned char **out) {
+  return i2d_X509_NAME(type == CKA_SUBJECT ? X509_get_subject_name(cert) : X509_get_issuer_name(cert), out);
+}
 
-  CK_BYTE_PTR p;
-  int         len;
-
-  len = i2d_X509_NAME(name, NULL);
-
-  if (len < 0)
+CK_RV do_get_raw_name(ykcs11_x509_t *cert, CK_ATTRIBUTE_TYPE type, CK_BYTE_PTR out, CK_ULONG_PTR out_len) {
+  int len = encode_name(cert, type, NULL);
+  if (len <= 0)
     return CKR_FUNCTION_FAILED;
 
   if ((CK_ULONG)len > *out_len)
     return CKR_BUFFER_TOO_SMALL;
 
-  p = out;
-  if ((*out_len = (CK_ULONG) i2d_X509_NAME(name, &p)) == 0)
+  if (encode_name(cert, type, &out) != len)
     return CKR_FUNCTION_FAILED;
 
+  *out_len = (CK_ULONG)len;
   return CKR_OK;
 }
 
@@ -355,12 +362,8 @@ CK_RV do_parse_attestation(ykcs11_x509_t *cert, CK_BYTE_PTR pin_policy, CK_BYTE_
   if (pos < 0)
     return CKR_FUNCTION_FAILED;
 
-  X509_EXTENSION *ext = X509_get_ext(cert, pos);
-  if (ext == NULL)
-    return CKR_FUNCTION_FAILED;
-
-  ASN1_OCTET_STRING *oct = X509_EXTENSION_get_data(ext);
-  if (oct == NULL)
+  const ASN1_OCTET_STRING *oct = X509_EXTENSION_get_data(X509_get_ext(cert, pos));
+  if (oct == NULL || ASN1_STRING_length(oct) < 2)
     return CKR_FUNCTION_FAILED;
 
   const unsigned char *p = ASN1_STRING_get0_data(oct);
