@@ -440,17 +440,10 @@ static CK_RV _get_coa(ykcs11_x509_t **certs, piv_obj_id_t obj, CK_ATTRIBUTE_PTR 
     break;
 
   case CKA_SUBJECT:
-    DBG("SUBJECT");
-    len = sizeof(b_tmp);
-    if ((rv = do_get_raw_name(X509_get_subject_name(certs[piv_objects[obj].sub_id]), b_tmp, &len)) != CKR_OK)
-      return rv;
-    data = b_tmp;
-    break;
-
   case CKA_ISSUER:
-    DBG("ISSUER");
+    DBG("%s", template->type == CKA_SUBJECT ? "SUBJECT" : "ISSUER");
     len = sizeof(b_tmp);
-    if ((rv = do_get_raw_name(X509_get_issuer_name(certs[piv_objects[obj].sub_id]), b_tmp, &len)) != CKR_OK)
+    if ((rv = do_get_raw_name(certs[piv_objects[obj].sub_id], template->type, b_tmp, &len)) != CKR_OK)
       return rv;
     data = b_tmp;
     break;
