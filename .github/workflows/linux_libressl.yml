@@ -33,7 +33,7 @@ jobs:
           tar -xzf source.tar.gz --strip-components=1
           if [[ "$LIBRARY" == OpenSSL* ]]; then
             ./Configure linux-x86_64 shared --prefix="$prefix" --libdir=lib
-            make -j2 install_sw
+            make -j2 install_dev
           else
             ./configure --prefix="$prefix"
             make -j2 install
