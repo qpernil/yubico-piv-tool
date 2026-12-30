@@ -93,7 +93,7 @@ jobs:
           cmake --build . -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:Path +=";C:/vcpkg/packages/check_$env:ARCH-windows/bin;C:/vcpkg/packages/openssl_$env:ARCH-windows/bin;$env:GITHUB_WORKSPACE\yubico-piv-tool-\build\lib\Debug;$env:GITHUB_WORKSPACE\yubico-piv-tool-\build\ykcs11\Debug"
-          ctest.exe -C Debug
+          ctest.exe -C Debug --output-on-failure --no-tests=error
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Build with YKCS11_DBG is set
@@ -117,7 +117,7 @@ jobs:
           cmake --build . -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:Path +=";C:/vcpkg/packages/check_$env:ARCH-windows/bin;C:/vcpkg/packages/openssl_$env:ARCH-windows/bin;$env:GITHUB_WORKSPACE\yubico-piv-tool-\build\lib\Debug;$env:GITHUB_WORKSPACE\yubico-piv-tool-\build\ykcs11\Debug"
-          ctest.exe -C Debug
+          ctest.exe -C Debug --output-on-failure --no-tests=error
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Build only library (no CLI and no ykcs11)
@@ -126,6 +126,7 @@ jobs:
           ARCH: ${{ matrix.arch }}
         run: |
           Set-PSDebug -Trace 1
+          $env:OPENSSL_ROOT_DIR="C:\vcpkg\packages\openssl_$env:ARCH-windows"
           $env:Path ="C:\vcpkg\packages\openssl_$env:ARCH-windows;C:\vcpkg\packages\zlib_$env:ARCH-windows\bin;$env:Path"
           $env:include ="C:\vcpkg\packages\openssl_$env:ARCH-windows/include;$env:include"
 
@@ -139,7 +140,7 @@ jobs:
           cmake --build . -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:Path +=";C:/vcpkg/packages/check_$env:ARCH-windows/bin;C:/vcpkg/packages/openssl_$env:ARCH-windows/bin;$env:GITHUB_WORKSPACE\yubico-piv-tool-\build\lib\Debug;$env:GITHUB_WORKSPACE\yubico-piv-tool-\build\ykcs11\Debug"
-          ctest.exe -C Debug
+          ctest.exe -C Debug --output-on-failure --no-tests=error
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Build only dynamic libaries
@@ -148,6 +149,7 @@ jobs:
           ARCH: ${{ matrix.arch }}
         run: |
           Set-PSDebug -Trace 1
+          $env:OPENSSL_ROOT_DIR="C:\vcpkg\packages\openssl_$env:ARCH-windows"
           $env:Path ="C:\vcpkg\packages\openssl_$env:ARCH-windows;C:\vcpkg\packages\zlib_$env:ARCH-windows\bin;$env:Path"
           $env:include ="C:\vcpkg\packages\openssl_$env:ARCH-windows/include;$env:include"
 
@@ -161,7 +163,7 @@ jobs:
           cmake --build . -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:Path +=";C:/vcpkg/packages/check_$env:ARCH-windows/bin;C:/vcpkg/packages/openssl_$env:ARCH-windows/bin;$env:GITHUB_WORKSPACE\yubico-piv-tool-\build\lib\Debug;$env:GITHUB_WORKSPACE\yubico-piv-tool-\build\ykcs11\Debug"
-          ctest.exe -C Debug
+          ctest.exe -C Debug --output-on-failure --no-tests=error
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
   build_no_zlib:
@@ -211,6 +213,7 @@ jobs:
           ARCH: ${{ matrix.arch }}
         run: |
           Set-PSDebug -Trace 1
+          $env:OPENSSL_ROOT_DIR="C:\vcpkg\packages\openssl_$env:ARCH-windows"
           $env:Path ="C:\vcpkg\packages\openssl_$env:ARCH-windows;$env:Path"
           $env:include ="C:\vcpkg\packages\openssl_$env:ARCH-windows/include;$env:include"
 
@@ -223,5 +226,5 @@ jobs:
           cmake --build . -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:Path +=";C:/vcpkg/packages/check_$env:ARCH-windows/bin;C:/vcpkg/packages/openssl_$env:ARCH-windows/bin;$env:GITHUB_WORKSPACE\yubico-piv-tool-\build\lib\Debug;$env:GITHUB_WORKSPACE\yubico-piv-tool-\build\ykcs11\Debug"
-          ctest.exe -C Debug
+          ctest.exe -C Debug --output-on-failure --no-tests=error
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
