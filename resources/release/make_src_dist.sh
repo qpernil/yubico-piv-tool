@@ -1,33 +1,21 @@
 #!/bin/bash
-# Script to produce the source distribution package
+# Run from the project root. The Windows test build uses an empty version.
+set -euo pipefail
 
-if [ "$#" -ne 1 ]; then
-    echo "Script to produce the source distribution package. If no version is specified, a source package will be built without a version number"
-    echo ""
-    echo "      Usage: ./make_src_dist.sh [<Release version>]"
-    echo ""
-fi
+version=${1:-}
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
 
-VERSION=$1 # Full yubico-piv-tool version, tex 2.1.0
+# Windows builds depend on the generated parser and manual in the archive.
+cmake -S . -B "$work/build"
+cmake --build "$work/build"
+for file in tool/cmdline.c tool/cmdline.h tool/yubico-piv-tool.1; do
+    test -s "$file"
+done
 
-mkdir dist_build; cd dist_build
-cmake ..
-make
-cd ..
-rm -r dist_build
-
-set +e
-set -x
-
-tar --exclude README            \
-    --exclude resources/release \
-    --exclude .git              \
-    --exclude .github           \
-    --exclude .gitignore        \
-    --transform="s/^\./yubico-piv-tool-$VERSION/" -czf yubico-piv-tool-$VERSION.tar.gz .
-exitcode=$?
-if [ "$exitcode" != "1" ] && [ "$exitcode" != "0" ]; then
-    exit $exitcode
-fi
-
-set -e
+archive="yubico-piv-tool-$version.tar.gz"
+tar --exclude=./README --exclude=./resources/release \
+    --exclude=./.git --exclude=./.github --exclude=./.gitignore \
+    --exclude=./build --exclude='./yubico-piv-tool-*.tar.gz' \
+    --transform="s/^\\./yubico-piv-tool-$version/" -czf "$work/$archive" .
+mv "$work/$archive" "$archive"

@@ -127,7 +127,23 @@ specified as a command line argument to `cmake`. Also the path to `check` binari
 For building on 32 bits system, use `Win32` as ARCH. For building on 64 bits systems,
 use `x64` as ARCH.
 
-==== Coverage
+=== Release packaging
+
+Run `./resources/release/make_src_dist.sh 2.7.3` from a clean source tree
+with GNU tar. The archive includes the generated command-line parser and
+manual. The Windows and macOS release scripts take the extracted source
+directory as input.
+
+The Windows release uses the vcpkg toolchain and bundles the runtime DLLs
+from the selected triplet. The macOS installer expects Homebrew `openssl@3`
+and `zlib`. Build each architecture on its native runner. The installer
+creates the library symlinks after the architecture slices are combined.
+
+When staging a Unix package, configure with the final installation prefix
+and set `DESTDIR` at install time to keep temporary paths out of pkg-config
+files.
+
+=== Coverage
 
 Code coverage is provided courtesy of lcov and https://github.com/RWTH-HPC/CMake-codecov[CMake-codecov]. This currently only works with `make`.
 

@@ -12,8 +12,11 @@ $env:SRCDIR = $SOURCE_DIR
 $env:MERGEDPATH = $MERGE_MODULE
 
 heat.exe dir $SOURCE_DIR -out fragment.wxs -gg -scom -srd -sfrag -sreg -dr INSTALLDIR -cg ApplicationFiles -var env.SRCDIR
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 candle.exe fragment.wxs "yubico-piv-tool_$ARCH.wxs" -ext WixUtilExtension  -arch $ARCH
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 light.exe fragment.wixobj "yubico-piv-tool_$ARCH.wixobj" -ext WixUIExtension -ext WixUtilExtension -o "yubico-piv-tool-$RELEASE_VERSION-$ARCH.msi"
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 #cleanup
 rm fragment.wxs

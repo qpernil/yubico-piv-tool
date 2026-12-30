@@ -35,4 +35,8 @@ target_sources(test_api PRIVATE ../../aes_cmac/aes.c)
 target_compile_definitions(test_api PRIVATE HW_TESTS=$<BOOL:${ENABLE_HARDWARE_TESTS}>)
 target_include_directories(test_api PRIVATE "${PROJECT_SOURCE_DIR}/common")
 target_link_libraries(test_api PRIVATE pcsc)
+if(WIN32)
+    # test_api compiles aes.c independently of the shared library.
+    target_link_libraries(test_api PRIVATE bcrypt)
+endif()
 set_tests_properties(api PROPERTIES ENVIRONMENT "YKPIV_ENV_HWTESTS_CONFIRMED=${HW_TESTS}")
