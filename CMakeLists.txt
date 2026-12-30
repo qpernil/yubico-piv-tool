@@ -81,6 +81,11 @@ if(OPENSSL_PKG_PATH)
     set(ENV{PKG_CONFIG_PATH} "${OPENSSL_PKG_PATH}:${saved_pkg_path}")
 endif()
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+if(APPLE)
+    # Search the selected keg before a different OpenSSL linked into Homebrew's
+    # general include directory, even when that directory is on CPATH.
+    set(CMAKE_NO_SYSTEM_FROM_IMPORTED ON)
+endif()
 if(OPENSSL_PKG_PATH)
     set(ENV{PKG_CONFIG_PATH} "${saved_pkg_path}")
 endif()
