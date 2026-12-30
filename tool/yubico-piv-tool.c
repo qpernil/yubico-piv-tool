@@ -158,7 +158,7 @@ static bool sign_data(ykpiv_state *state, const unsigned char *in, size_t len, u
   return false;
 }
 
-#if !((OPENSSL_VERSION_NUMBER < 0x10100000L) || defined(LIBRESSL_VERSION_NUMBER))
+#ifndef YKPIV_LEGACY_OPENSSL
 static int ec_key_ex_data_idx = -1;
 
 struct internal_key {
@@ -978,7 +978,7 @@ static bool request_certificate(ykpiv_state *state, enum enum_key_format key_for
   int key = 0;
   size_t oid_len = 0;
   const unsigned char *oid = NULL;
-#if (OPENSSL_VERSION_NUMBER < 0x10100000L) || defined(LIBRESSL_VERSION_NUMBER)
+#ifdef YKPIV_LEGACY_OPENSSL
   unsigned char digest[EVP_MAX_MD_SIZE + MAX_OID_LEN] = {0};
   unsigned int md_len;
   unsigned int digest_len;
@@ -1089,7 +1089,7 @@ static bool request_certificate(ykpiv_state *state, enum enum_key_format key_for
     goto request_out;
   }
 
-#if (OPENSSL_VERSION_NUMBER < 0x10100000L) || defined(LIBRESSL_VERSION_NUMBER)
+#ifdef YKPIV_LEGACY_OPENSSL
   null_parameter.type = V_ASN1_NULL;
   null_parameter.value.ptr = NULL;
 
@@ -1214,7 +1214,7 @@ request_out:
     fclose(output_file);
   }
   EVP_PKEY_free(public_key);
-#if (OPENSSL_VERSION_NUMBER < 0x10100000L) || defined(LIBRESSL_VERSION_NUMBER)
+#ifdef YKPIV_LEGACY_OPENSSL
   if(req) {
     if(req->sig_alg->parameter) {
       req->sig_alg->parameter = NULL;
@@ -1447,7 +1447,7 @@ static bool selfsign_certificate(ykpiv_state *state, enum enum_key_format key_fo
     }
   }
 
-#if (OPENSSL_VERSION_NUMBER < 0x10100000L) || defined(LIBRESSL_VERSION_NUMBER)
+#ifdef YKPIV_LEGACY_OPENSSL
   unsigned char digest[EVP_MAX_MD_SIZE + MAX_OID_LEN] = {0};
   unsigned char *signinput;
   size_t len = 0;
@@ -1572,7 +1572,7 @@ selfsign_out:
   if(output_file && output_file != stdout) {
     fclose(output_file);
   }
- #if (OPENSSL_VERSION_NUMBER < 0x10100000L) || defined(LIBRESSL_VERSION_NUMBER)
+#ifdef YKPIV_LEGACY_OPENSSL
   if(x509) {
    if(x509->sig_alg->parameter) {
       x509->sig_alg->parameter = NULL;

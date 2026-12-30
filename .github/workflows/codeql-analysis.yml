@@ -25,7 +25,8 @@ jobs:
       uses: github/codeql-action/init@v3
 
     - run: |
-        sudo apt install libpcsclite-dev check gengetopt help2man openssl opensc
+        sudo apt-get update -q
+        sudo apt-get install -y libpcsclite-dev check gengetopt help2man openssl opensc
         mkdir cmake_build; cd cmake_build
         cmake .. -DVERBOSE_CMAKE=ON && make
 

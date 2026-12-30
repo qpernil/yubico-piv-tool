@@ -11,7 +11,7 @@
 
 int make_iso_compilers_happy;
 
-#if (OPENSSL_VERSION_NUMBER < 0x10100000L) || defined(LIBRESSL_VERSION_NUMBER)
+#ifdef YKPIV_LEGACY_OPENSSL
 
 #include <string.h>
 #include <limits.h>
@@ -467,4 +467,4 @@ int RSA_padding_check_PKCS1_OAEP_mgf1(unsigned char *to, int tlen,
 
 #endif
 
-#endif /* OPENSSL_VERSION_NUMBER || LIBRESSL_VERSION_NUMBER */
+#endif /* YKPIV_LEGACY_OPENSSL */

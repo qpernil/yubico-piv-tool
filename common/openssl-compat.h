@@ -11,7 +11,10 @@
 #define LIBCRYPTO_COMPAT_H
 
 #include <openssl/opensslv.h>
-#if (OPENSSL_VERSION_NUMBER < 0x10100000L) || defined(LIBRESSL_VERSION_NUMBER)
+
+// LibreSSL 3.5 made X.509 structures opaque and added X509_SIG_getm.
+#if OPENSSL_VERSION_NUMBER < 0x10100000L || (defined(LIBRESSL_VERSION_NUMBER) && LIBRESSL_VERSION_NUMBER < 0x3050000fL)
+#define YKPIV_LEGACY_OPENSSL
 
 #include <openssl/rsa.h>
 #include <openssl/dsa.h>
@@ -70,5 +73,5 @@ int RSA_padding_check_PKCS1_OAEP_mgf1(unsigned char *to, int tlen,
 
 #endif
 
-#endif /* OPENSSL_VERSION_NUMBER || LIBRESSL_VERSION_NUMBER */
+#endif /* YKPIV_LEGACY_OPENSSL */
 #endif /* LIBCRYPTO_COMPAT_H */
